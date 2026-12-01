@@ -1,0 +1,233 @@
+<!DOCTYPE html><html><head><meta content="MATLAB R2026b with MATLAB DocMaker 0.8.0" name="generator"/><meta charset="utf-8"/><title>Setup</title><link href="resources/github-markdown-light.css" rel="stylesheet"/><link href="resources/matlaby.css" rel="stylesheet"/><link href="resources/copycode.css" rel="stylesheet"/><link href="resources/matlaby-custom.css" rel="stylesheet"/></head><body class="markdown-body"><main class="markdown-body"><div><h1 data-sourcepos="1:1-1:7" dir="auto" id="user-content-setup">Setup</h1>
+<blockquote data-sourcepos="3:1-5:122" dir="auto">
+<p data-sourcepos="3:3-5:122">This setup process formerly offered an admin mode.
+This has now been replaced with GitHub® hosted admin centric content:
+<a data-sourcepos="5:3-5:122" href="https://github.com/mathworks-ref-arch/matlab-on-databricks" rel="nofollow noreferrer noopener" target="_blank">https://github.com/mathworks-ref-arch/matlab-on-databricks</a></p>
+</blockquote>
+<p data-sourcepos="7:1-9:30" dir="auto">If using MATLAB on Databricks®, setup is usu­ally performed automatically when MATLAB
+starts if installation of the MATLAB interface for Databricks is enabled.
+No further action is required.</p>
+<h2 data-sourcepos="11:1-11:30" dir="auto" id="user-content-setup-when-working-remotely">Setup when working remotely</h2>
+<p data-sourcepos="13:1-13:69" dir="auto">To begin setting up the MATLAB interface for Databricks, run <code data-sourcepos="13:62-13:68">setup</code>.</p>
+<p data-sourcepos="15:1-17:51" dir="auto">Some steps will require Databricks admin permissions and the help of a
+Databricks administrator who has already performed required steps in the
+Github hosted Reference Architecture setup process.</p>
+<p data-sourcepos="19:1-20:76" dir="auto">Detailed information about supported releases of MATLAB, this package, Databricks
+runtimes and Python® can be found in: <a data-sourcepos="20:43-20:75" href="SupportMatrix.html">SupportMatrix</a>.</p>
+<blockquote data-sourcepos="22:1-25:87" dir="auto">
+<p data-sourcepos="22:3-25:87">If migrating from a version prior to 5.0.0, then configuration file changes
+require that old files are replaced. Archive existing settings files using
+<code data-sourcepos="24:3-24:31">setup(archiveSettings=true)</code>. Alternatively backup: <code data-sourcepos="24:56-24:93">[home directory]/.databricks-connect</code>,
+<code data-sourcepos="25:3-25:35">[home directory]/.databrickscfg</code> &amp; <code data-sourcepos="25:39-25:75">[prefdir]/.databricks-settings.json</code> if desired.</p>
+</blockquote>
+<blockquote data-sourcepos="27:1-28:29" dir="auto">
+<p data-sourcepos="27:3-28:29">Tip: The <code data-sourcepos="27:12-27:20">prefdir</code> command in MATLAB returns the preferences directory, see:
+<code data-sourcepos="28:3-28:15">doc prefdir</code>, for details.</p>
+</blockquote>
+<h2 data-sourcepos="30:1-30:20" dir="auto" id="user-content-client-side-setup">Client side setup</h2>
+<blockquote data-sourcepos="32:1-32:95" dir="auto">
+<p data-sourcepos="32:3-32:95">Tip: Default or existing values are show in square brackets. Just press enter to select them.</p>
+</blockquote>
+<p data-sourcepos="34:1-34:33" dir="auto"><a class="no-attachment-icon" href="images/setup1.png" rel="noopener noreferrer" target="_blank"><img alt="Begin setup" data-sourcepos="34:1-34:33" src="images/setup1.png"/></a></p>
+<blockquote data-sourcepos="36:1-38:55" dir="auto">
+<p data-sourcepos="36:3-38:55">Tip: Use the mouse <em data-sourcepos="36:22-36:27">only</em> to <em data-sourcepos="36:32-36:39">select</em>, <em data-sourcepos="36:42-36:47">copy</em> and <em data-sourcepos="36:53-36:59">paste</em> any links presented,
+clicking the links while MATLAB is busy or waiting on input can result in browser
+windows opening only when MATLAB finishes processing.</p>
+</blockquote>
+<p data-sourcepos="40:1-40:35" dir="auto"><a class="no-attachment-icon" href="images/setup2.png" rel="noopener noreferrer" target="_blank"><img alt="Setup command" data-sourcepos="40:1-40:35" src="images/setup2.png"/></a></p>
+<h3 data-sourcepos="42:1-42:30" dir="auto" id="user-content-settings-and-configuration">Settings and configuration</h3>
+<p data-sourcepos="44:1-46:33" dir="auto">Based on responses to the questions, several text files are used to record settings
+and configuration values, for further details if required see <em data-sourcepos="45:63-46:26">Configuration
+and Settings file details</em> below.</p>
+<blockquote data-sourcepos="48:1-49:38" dir="auto">
+<p data-sourcepos="48:3-49:38">Tip: If rerunning setup for some reason and settings values have not changed this
+step can be skipped by choosing "N".</p>
+</blockquote>
+<p data-sourcepos="51:1-51:49" dir="auto"><a class="no-attachment-icon" href="images/setup2c.png" rel="noopener noreferrer" target="_blank"><img alt="Settings and configuration" data-sourcepos="51:1-51:49" src="images/setup2c.png"/></a></p>
+<blockquote data-sourcepos="53:1-54:79" dir="auto">
+<p data-sourcepos="53:3-54:79">Tip: If you copy and paste the complete Workspace URL, this often includes the
+required ?o=[org_id] parameter so it does not have to be provided separately.</p>
+</blockquote>
+<p data-sourcepos="56:1-56:58" dir="auto"><a class="no-attachment-icon" href="images/setup3.png" rel="noopener noreferrer" target="_blank"><img alt="Databricks Workspace URL address bar" data-sourcepos="56:1-56:58" src="images/setup3.png"/></a></p>
+<p data-sourcepos="58:1-59:47" dir="auto">The simplest way to get the Databricks Workspace URL is to log into databricks and copy and
+paste the value from the browser's address bar.</p>
+<p data-sourcepos="61:1-61:36" dir="auto"><a class="no-attachment-icon" href="images/setup5.png" rel="noopener noreferrer" target="_blank"><img alt="Provide org_id" data-sourcepos="61:1-61:36" src="images/setup5.png"/></a></p>
+<p data-sourcepos="63:1-65:52" dir="auto">The <code data-sourcepos="63:5-63:12">org_id</code> or Workspace Id is a numeric value that follows the <code data-sourcepos="63:66-63:69">o=</code> parameter in the
+Databricks Workspace URL, if unsure the Databricks admin will be able to provide this value.
+It may also appear in the Workspace hostname itself.</p>
+<p data-sourcepos="67:1-67:36" dir="auto"><a class="no-attachment-icon" href="images/setup6.png" rel="noopener noreferrer" target="_blank"><img alt="Provide org_id" data-sourcepos="67:1-67:36" src="images/setup6.png"/></a></p>
+<p data-sourcepos="69:1-73:11" dir="auto">Select an authentication type, in this case <code data-sourcepos="69:45-69:49">PAT</code> or Personal Access Token is selected.
+Often this form of authentication will be disabled and another form must be used, typically
+OauthU2M. The Databricks admin can advise on the preferred option.
+See <a data-sourcepos="72:5-72:39" href="Authentication.html">Authentication</a> for details on the supported authentication
+mechanisms.</p>
+<p data-sourcepos="75:1-75:36" dir="auto"><a class="no-attachment-icon" href="images/setup7.png" rel="noopener noreferrer" target="_blank"><img alt="Provide org_id" data-sourcepos="75:1-75:36" src="images/setup7.png"/></a></p>
+<p data-sourcepos="77:1-78:67" dir="auto"><code data-sourcepos="77:1-77:5">PAT</code> requires a token which, if enabled, can be obtained from the Databricks Workspace.
+<em data-sourcepos="78:1-78:67">The token value is sensitive and should not be shared or exposed.</em></p>
+<p data-sourcepos="80:1-80:31" dir="auto"><a class="no-attachment-icon" href="images/setup8.png" rel="noopener noreferrer" target="_blank"><img alt="SCIM test" data-sourcepos="80:1-80:31" src="images/setup8.png"/></a></p>
+<p data-sourcepos="82:1-85:50" dir="auto">The credentials can be tested. To do so a call is made using the
+<code data-sourcepos="83:1-83:20">databricks.SCIM.me</code> method. This REST API method returns the Databricks username
+(typically an email address) and the notification email address, allowing manual
+entry of these values to be skipped if successful.</p>
+<p data-sourcepos="87:1-94:36" dir="auto">At this point the client side setup process intersects with the server side process
+discussed below. A <code data-sourcepos="88:20-88:29">/Volumes</code> path is required, this is the location where
+the MATLAB runtime and associated files are stored. If this is not known or has
+not yet been decided, use a temporary place holder value e.g. <code data-sourcepos="90:63-90:104">/Volumes/main/default/myvolume/MathWorks</code>
+and rerun <code data-sourcepos="91:11-91:17">setup</code> to update the value later. This location is referred to as the
+"Interface Directory". This is a central location that can be shared by MATLAB
+users and it is good practice for the Databricks admin to make the location read-only
+for robustness and security reasons.</p>
+<h3 data-sourcepos="96:1-96:26" dir="auto" id="user-content-databricks-jdbc-driver">Databricks JDBC driver</h3>
+<p data-sourcepos="98:1-102:146" dir="auto">The Databricks JDBC driver can be used along with Database Toolbox™ to access data in Databricks.
+The driver is not included in this package and must be downloaded from
+<a data-sourcepos="100:1-100:67" href="https://www.databricks.com/spark/jdbc-drivers-archive" rel="nofollow noreferrer noopener" target="_blank">Databricks</a>.
+The associated license from Databricks must be accepted. This
+license can be found here: <a data-sourcepos="102:28-102:145" href="https://www.databricks.com/legal/jdbc-odbc-driver-license" rel="nofollow noreferrer noopener" target="_blank">https://www.databricks.com/legal/jdbc-odbc-driver-license</a>.</p>
+<p data-sourcepos="104:1-104:55" dir="auto">For usage details see: <a data-sourcepos="104:24-104:54" href="JDBCWorkflow.html">JDBCWorkflow</a>.</p>
+<p data-sourcepos="106:1-106:50" dir="auto"><a class="no-attachment-icon" href="images/setup9.png" rel="noopener noreferrer" target="_blank"><img alt="Databricks JDBC driver setup" data-sourcepos="106:1-106:50" src="images/setup9.png"/></a></p>
+<p data-sourcepos="108:1-108:186" dir="auto">The Databricks ODBC driver is also supported and can be downloaded from: <a data-sourcepos="108:74-108:185" href="https://www.databricks.com/spark/odbc-drivers-download" rel="nofollow noreferrer noopener" target="_blank">https://www.databricks.com/spark/odbc-drivers-download</a>.</p>
+<h3 data-sourcepos="110:1-110:22" dir="auto" id="user-content-databricks-connect">Databricks Connect</h3>
+<p data-sourcepos="112:1-114:93" dir="auto">Databricks Connect can be used to make interactive Spark™ API calls from MATLAB.
+The Databricks Connect libraries are Python based and require a local Python installation.
+Python 3.10, 3.11 &amp; 3.12 are supported for Databricks runtimes 13.3, 14.3, 15.4, 16.4 &amp; 17.3.</p>
+<p data-sourcepos="116:1-119:36" dir="auto">In this example the 13.3 and 14.3 versions of the libraries are setup. 15.4 is skipped
+as this requires Python 3.11 which is not configured for use with MATLAB in this case.
+See <a data-sourcepos="118:5-118:38" href="DBConnect.html">Databricks Connect</a> for details of how to manually configure
+alternate versions at a later stage.</p>
+<p data-sourcepos="121:1-121:47" dir="auto"><a class="no-attachment-icon" href="images/setup10.png" rel="noopener noreferrer" target="_blank"><img alt="Databricks Connect setup" data-sourcepos="121:1-121:47" src="images/setup10.png"/></a></p>
+<p data-sourcepos="123:1-123:65" dir="auto">For usage details see: <a data-sourcepos="123:24-123:64" href="DBConnectWorkflow.html">DBConnectWorkflow</a>.</p>
+<h4 data-sourcepos="125:1-125:9" dir="auto" id="user-content-note">Note</h4>
+<ul data-sourcepos="127:1-128:97" dir="auto">
+<li data-sourcepos="127:1-127:116">Setup may terminate a Python environment that is currently being used within MATLAB, requiring it to be restarted.</li>
+<li data-sourcepos="128:1-129:0">A <code data-sourcepos="128:5-128:22">requirements.txt</code> file is included for manual python environment configuration if preferred.</li>
+</ul>
+<h3 data-sourcepos="130:1-130:26" dir="auto" id="user-content-matlab-runtime-license">MATLAB runtime license</h3>
+<p data-sourcepos="132:1-135:27" dir="auto">The final step is to accept the MATLAB runtime license. This updates the local
+copy of the <code data-sourcepos="133:13-133:25">init script</code> used to deploy the MATLAB runtimes. It is expected that
+a copy of this script has already been provisioned on the server side using the
+server side workflow below.</p>
+<p data-sourcepos="137:1-137:45" dir="auto"><a class="no-attachment-icon" href="images/setup11.png" rel="noopener noreferrer" target="_blank"><img alt="MATLAB runtime license" data-sourcepos="137:1-137:45" src="images/setup11.png"/></a></p>
+<p data-sourcepos="139:1-139:77" dir="auto">Use of the MATLAB runtime does not require connectivity to a license manager.</p>
+<p data-sourcepos="141:1-142:78" dir="auto">Setup of many aspects of the package is now complete.
+A link to the top-level documentation in either HTML or Markdown is displayed.</p>
+<p data-sourcepos="144:1-144:47" dir="auto"><em data-sourcepos="144:1-144:47">This concludes the client side setup process.</em></p>
+<h3 data-sourcepos="146:1-146:18" dir="auto" id="user-content-matlab-runtime">MATLAB runtime</h3>
+<p data-sourcepos="148:1-150:77" dir="auto">As in the client only setup it is necessary to provide an <em data-sourcepos="148:59-148:79">interface directory</em>, i.e.
+a path in <code data-sourcepos="149:11-149:20">/Volumes</code> to which MATLAB runtimes and associated files can be written.
+Regular users can be restricted to having read only access to this directory.</p>
+<p data-sourcepos="152:1-152:45" dir="auto"><a class="no-attachment-icon" href="images/setup12.png" rel="noopener noreferrer" target="_blank"><img alt="MATLAB runtime license" data-sourcepos="152:1-152:45" src="images/setup12.png"/></a></p>
+<p data-sourcepos="154:1-160:44" dir="auto">As new releases of this package are relatively frequent, see <code data-sourcepos="154:62-154:100">[RELEASENOTES.md](../RELEASENOTES.md)</code>,
+only two releases of the MATLAB runtime are produced each year the, <em data-sourcepos="155:69-155:71">a</em> and <em data-sourcepos="155:77-155:79">b</em>
+releases. Interim update releases are produced to provide on going bug fixes.
+These may be relevant and the latest release is always recommended but in general
+there is no strict need to update the runtimes more frequently than the major releases.
+The runtime releases must match the release of MATLAB used to compile
+libraries being deployed to a given cluster.</p>
+<h4 data-sourcepos="162:1-162:23" dir="auto" id="user-content-runtime-zip-files">Runtime .zip files</h4>
+<p data-sourcepos="164:1-166:78" dir="auto">If the MATLAB runtime license is accepted then the next step is to select which
+releases of the MATLAB runtime to support.
+For more details on supported releases see: <a data-sourcepos="166:45-166:77" href="SupportMatrix.html">SupportMatrix</a>.</p>
+<p data-sourcepos="168:1-168:47" dir="auto"><a class="no-attachment-icon" href="images/setup13.png" rel="noopener noreferrer" target="_blank"><img alt="MATLAB release selection" data-sourcepos="168:1-168:47" src="images/setup13.png"/></a></p>
+<p data-sourcepos="170:1-179:14" dir="auto">The MATLAB runtimes are large .zip files, c. 4.5GB. The most effective way to provision
+them inside a Databricks environment is to create a notebook and use <code data-sourcepos="171:70-171:75">%%sh</code> &amp; <code data-sourcepos="171:79-171:84">wget</code>
+to download them directly from MathWorks.
+The package dynamically generates the required command to copy and paste in a notebook.
+As in this case if a file is already found the command is still generated as useful
+reference but is commented out. If internet access from the cluster is prohibited then
+the recommended approach is to use the links provided to download the zip files
+elsewhere and upload them via the Databricks portal using the generated destination
+link, this will take some time. In initial testing consider using just one runtime
+to begin with.</p>
+<p data-sourcepos="181:1-181:53" dir="auto"><a class="no-attachment-icon" href="images/setup14.png" rel="noopener noreferrer" target="_blank"><img alt="MATLAB runtime download/upload" data-sourcepos="181:1-181:53" src="images/setup14.png"/></a></p>
+<h4 data-sourcepos="183:1-183:16" dir="auto" id="user-content-init-script">Init script</h4>
+<blockquote data-sourcepos="185:1-186:80" dir="auto">
+<p data-sourcepos="185:3-186:80">From v7.0.0 the use of init scripts not supported on MATLAB runtime clusters that
+do not have internet access or that require Databricks runtime v17 or greater.</p>
+</blockquote>
+<blockquote data-sourcepos="188:1-190:252" dir="auto">
+<p data-sourcepos="188:3-190:252">From v6.0.0 the use of init scripts is deprecated and Docker® is now the preferred,
+and in some cases required, way to deploy the MATLAB runtime to a databricks cluster.
+See: <a data-sourcepos="190:8-190:49" href="ContainerServices.html">Container Services</a> &amp; <a data-sourcepos="190:53-190:252" href="https://github.com/mathworks-ref-arch/matlab-on-databricks/tree/main/resources/dockerfiles/runtime" rel="nofollow noreferrer noopener" target="_blank">https://github.com/mathworks-ref-arch/matlab-on-databricks/tree/main/resources/dockerfiles/runtime</a></p>
+</blockquote>
+<p data-sourcepos="192:1-194:70" dir="auto">If not using a <a data-sourcepos="192:16-192:51" href="ContainerServices.html">docker based</a> cluster provisioning approach,
+so called <a data-sourcepos="193:11-193:82" href="https://docs.databricks.com/en/init-scripts/index.html" rel="nofollow noreferrer noopener" target="_blank"><code data-sourcepos="193:12-193:25">init scripts</code></a>
+are used to install MATLAB runtime on cluster nodes as the nodes boot.</p>
+<p data-sourcepos="196:1-198:75" dir="auto">A template init script is distributed with the package and if the runtime license
+is accepted this can be uploaded to the <code data-sourcepos="197:41-197:73">/[Interface Directory]/runtimes</code>. Alternatively it can
+be manually uploaded via the Workspace GUI, the relevant link is generated.</p>
+<p data-sourcepos="200:1-200:41" dir="auto"><a class="no-attachment-icon" href="images/setup15.png" rel="noopener noreferrer" target="_blank"><img alt="Init script upload" data-sourcepos="200:1-200:41" src="images/setup15.png"/></a></p>
+<h3 data-sourcepos="202:1-202:20" dir="auto" id="user-content-policy-provision">Policy provision</h3>
+<p data-sourcepos="204:1-206:308" dir="auto">Policies can be used to add preconfigured MATLAB entries to the Databricks Compute
+interface. This step will typically require administrative privileges.
+For details of policy configurations see: <a data-sourcepos="206:43-206:308" href="https://github.com/mathworks-ref-arch/matlab-on-databricks/blob/main/guides/admin/create-cluster-policy-for-matlab-on-databricks.html" rel="nofollow noreferrer noopener" target="_blank">https://github.com/mathworks-ref-arch/matlab-on-databricks/blob/main/guides/admin/create-cluster-policy-for-matlab-on-databricks.md</a></p>
+<blockquote data-sourcepos="208:1-208:92" dir="auto">
+<p data-sourcepos="208:3-208:92">With sufficient privileges the package can create the polices directly using the REST API.</p>
+</blockquote>
+<p data-sourcepos="210:1-210:153" dir="auto">See also: <a data-sourcepos="210:11-210:153" href="https://docs.databricks.com/en/admin/clusters/policies.html#libraries." rel="nofollow noreferrer noopener" target="_blank">https://docs.databricks.com/en/admin/clusters/policies.html#libraries</a></p>
+<h2 data-sourcepos="212:1-212:51" dir="auto" id="user-content-configuration-and-settings-files-further-details">Configuration and Settings files further details</h2>
+<table data-sourcepos="214:1-218:95" dir="auto">
+<thead>
+<tr data-sourcepos="214:1-214:95">
+<th data-sourcepos="214:2-214:29">File name</th>
+<th data-sourcepos="214:31-214:45">Type</th>
+<th data-sourcepos="214:47-214:54">Format</th>
+<th data-sourcepos="214:56-214:79">Default location</th>
+<th data-sourcepos="214:81-214:94">More details</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="216:1-216:121">
+<td data-sourcepos="216:2-216:29"><code data-sourcepos="216:3-216:18">.databrickscfg</code></td>
+<td data-sourcepos="216:31-216:45">Configuration</td>
+<td data-sourcepos="216:47-216:54">INI</td>
+<td data-sourcepos="216:56-216:79">Home directory</td>
+<td data-sourcepos="216:81-216:120"><a data-sourcepos="216:82-216:119" href="Authentication.html">Authentication.md</a></td>
+</tr>
+<tr data-sourcepos="217:1-217:95">
+<td data-sourcepos="217:2-217:29"><code data-sourcepos="217:3-217:28">databricks-settings.json</code></td>
+<td data-sourcepos="217:31-217:45">Settings</td>
+<td data-sourcepos="217:47-217:54">JSON</td>
+<td data-sourcepos="217:56-217:79"><code data-sourcepos="217:57-217:65">prefdir</code></td>
+<td data-sourcepos="217:81-217:94">See below</td>
+</tr>
+<tr data-sourcepos="218:1-218:95">
+<td data-sourcepos="218:2-218:29"><code data-sourcepos="218:3-218:24">databricks-http.json</code></td>
+<td data-sourcepos="218:31-218:45">Settings</td>
+<td data-sourcepos="218:47-218:54">JSON</td>
+<td data-sourcepos="218:56-218:79">Software/MATLAB/config</td>
+<td data-sourcepos="218:81-218:94">See below</td>
+</tr>
+</tbody>
+</table>
+<p data-sourcepos="220:1-224:78" dir="auto">The files are divided into two types, <em data-sourcepos="220:39-220:48">settings</em> and <em data-sourcepos="220:54-220:68">configuration</em>. The distinction is
+simply that <em data-sourcepos="221:13-221:22">settings</em> files are only used by this package and the <em data-sourcepos="221:68-221:82">configuration</em> file
+is also used by Databricks tools and libraries e.g. the Databricks CLI and Databricks Connect.
+These files can be customized using a text editor e.g. the MATLAB® editor.
+Typically only <code data-sourcepos="224:16-224:31">.databrickscfg</code> and <code data-sourcepos="224:37-224:62">databricks-settings.json</code> are customized.</p>
+<ul data-sourcepos="226:1-237:31" dir="auto">
+<li data-sourcepos="226:1-229:46">The <code data-sourcepos="226:7-226:32">databricks-settings.json</code> full path is given first by the <code data-sourcepos="226:66-226:91">DATABRICKS_SETTINGS_FILE</code>
+environment variable, if set. If not, the default directory is the user's MATLAB <code data-sourcepos="227:82-227:90">prefdir</code>
+directory and otherwise the MATLAB path. Note this makes it specific to MATLAB releases which
+must be considered if using multiple releases.</li>
+<li data-sourcepos="230:1-232:152">The <code data-sourcepos="230:7-230:22">.databrickscfg</code> full path is given first by <code data-sourcepos="230:52-230:75">DATABRICKS_CONFIG_FILE</code> environment
+variable, if set. If not the default directory is the user's home directory and
+otherwise the MATLAB path. This file may also be used by Databricks packages such as the <a data-sourcepos="232:90-232:151" href="https://docs.databricks.com/en/dev-tools/cli/index.html" rel="nofollow noreferrer noopener" target="_blank">CLI</a>.</li>
+<li data-sourcepos="233:1-235:26"><code data-sourcepos="233:3-233:24">databricks-http.json</code> controls HTTP connection properties and is rarely changed, it is located
+in the the package's <code data-sourcepos="234:22-234:45">Software/MATLAB/config</code> directory. It can be moved if required but should
+remain on the MATLAB path.</li>
+<li data-sourcepos="236:1-238:0">The <code data-sourcepos="236:7-236:21">runtimes.json</code>, <code data-sourcepos="236:24-236:44">.databricks-connect</code> and <code data-sourcepos="236:50-236:68">javaclasspath.txt</code> files used by versions prior
+to v5.0 are no longer required.</li>
+</ul>
+<h3 data-sourcepos="239:1-239:51" dir="auto" id="user-content-manually-configuring-databricks-settingsjson">Manually configuring <code data-sourcepos="239:26-239:51">databricks-settings.json</code></h3>
+<p data-sourcepos="241:1-243:100" dir="auto">The template settings file <code data-sourcepos="241:28-241:85">Software/MATLAB/config/databricks-settings.json.template</code>,
+when populated is stored in <code data-sourcepos="242:29-242:75">fullfile(prefdir, 'databricks-settings.json')</code> by default.
+For a typical Windows® user this is <code data-sourcepos="243:41-243:99">C:\Users\someuser\.matlab\R2024b\databricks-settings.json</code>.</p>
+<p data-sourcepos="245:1-247:84" dir="auto">If necessary change the vendor value to <em data-sourcepos="245:41-245:45">aws</em> or <em data-sourcepos="245:50-245:56">azure</em> depending on the cloud
+environment in use. Change the default node machine type if desired. Configure a
+notification email address that can optionally be used for job status notifications.</p>
+<p data-sourcepos="249:1-250:49" dir="auto">The default Databricks runtime version used when creating a cluster can be changed
+by updating the <code data-sourcepos="250:17-250:42">defaultDatabricksRuntime</code> value.</p>
+<h3 data-sourcepos="252:1-252:38" dir="auto" id="user-content-configuring-databricks-httpjson">Configuring <code data-sourcepos="252:17-252:38">databricks-http.json</code></h3>
+<p data-sourcepos="254:1-256:232" dir="auto">If necessary change the <code data-sourcepos="254:25-254:46">databricks-http.json</code> file to override the settings that the package
+uses for REST based communication. In general the default values should suffice. In this case
+a template and a preconfigured file are provided. For details see: <a data-sourcepos="256:68-256:231" href="https://www.mathworks.com/help/matlab/ref/matlab.net.http.httpoptions-class.html" rel="nofollow noreferrer noopener" target="_blank">https://www.mathworks.com/help/matlab/ref/matlab.net.http.httpoptions-class.html</a>.</p></div></main><script src="resources/copycode.js">//</script></body></html>
