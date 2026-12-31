@@ -1,0 +1,381 @@
+<!DOCTYPE html><html><head><meta content="MATLAB R2026a with MATLAB DocMaker 0.8.0" name="generator"/><meta charset="utf-8"/><title>Statement Execution API</title><link href="resources/github-markdown-light.css" rel="stylesheet"/><link href="resources/matlaby.css" rel="stylesheet"/><link href="resources/copycode.css" rel="stylesheet"/><link href="resources/matlaby-custom.css" rel="stylesheet"/></head><body class="markdown-body"><main class="markdown-body"><div><h1 data-sourcepos="1:1-1:25" dir="auto" id="user-content-statement-execution-api">Statement Execution API</h1>
+<p data-sourcepos="3:1-7:57" dir="auto">The Databricks™ SQL Statement Execution API executes SQL statements on a
+SQL warehouse and returns result data without using ODBC, JDBC, or Apache
+Spark™. MATLAB® support is provided by the <code data-sourcepos="5:54-5:84">databricks.StatementExecution</code>
+class. This can be particularly useful if building Databricks Apps rather than working
+in Desktop MATLAB either locally or in Databricks itself.</p>
+<p data-sourcepos="9:1-9:52" dir="auto">There are two main ways to use this API from MATLAB:</p>
+<ul data-sourcepos="11:1-21:62" dir="auto">
+<li data-sourcepos="11:1-13:68">Use <code data-sourcepos="11:7-11:50">databricks.StatementExecution.runStatement</code> when you want a simple
+workflow that executes a statement, waits for completion, fetches the result,
+and returns a MATLAB table with the final status and statement ID.</li>
+<li data-sourcepos="14:1-18:65">Use <code data-sourcepos="14:7-14:45">databricks.StatementExecution.execute</code>,
+<code data-sourcepos="15:3-15:46">databricks.StatementExecution.getStatement</code>,
+<code data-sourcepos="16:3-16:49">databricks.StatementExecution.getResultChunkN</code>, and
+<code data-sourcepos="17:3-17:49">databricks.StatementExecution.cancelExecution</code> when you need lower-level
+control over request options, polling, chunks, or cancellation.</li>
+<li data-sourcepos="19:1-22:0">Internal helpers such as <code data-sourcepos="19:28-19:84">databricks.internal.statementexecution.runStatementImpl</code>
+and <code data-sourcepos="20:7-20:61">databricks.internal.statementexecution.response2Table</code> implement result-file
+handling and table conversion for the higher-level workflow.</li>
+</ul>
+<h2 data-sourcepos="23:1-23:45" dir="auto" id="user-content-high-level-workflow-return-a-matlab-table">High-level workflow: return a MATLAB table</h2>
+<p data-sourcepos="25:1-28:27" dir="auto"><code data-sourcepos="25:1-25:14">runStatement</code> is the simplest interface. It executes SQL on a warehouse and
+returns a MATLAB table, the final statement status, and the statement
+ID. Temporary result files are written under <code data-sourcepos="27:46-27:54">tempdir</code> while results are
+converted and then deleted.</p>
+<p data-sourcepos="30:1-31:25" dir="auto">The Statement Execution API cannot use a Databricks cluster as its backend, only
+a Warehouse is supported.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="33:1-46:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementExecution</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">StatementExecution</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">warehouseId</span> <span class="o">=</span> <span class="s2">"02&lt;REDACTED&gt;a4"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC4"><span class="n">statement</span> <span class="o">=</span> <span class="s2">"SELECT * FROM samples.nyctaxi.trips LIMIT 10"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC5"/>
+<span class="line" data-lang="matlab" id="LC6"><span class="p">[</span><span class="n">T</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">statementId</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">runStatement</span><span class="p">(</span><span class="n">statement</span><span class="p">,</span> <span class="n">warehouseId</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC7"/>
+<span class="line" data-lang="matlab" id="LC8"><span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">state</span> <span class="o">~=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">SUCCEEDED</span></span>
+<span class="line" data-lang="matlab" id="LC9">    <span class="nb">error</span><span class="p">(</span><span class="s2">"Statement did not succeed. Final state: %s"</span><span class="p">,</span> <span class="n">status</span><span class="o">.</span><span class="n">state</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC10"><span class="k">end</span></span>
+<span class="line" data-lang="matlab" id="LC11"/>
+<span class="line" data-lang="matlab" id="LC12"><span class="nb">head</span><span class="p">(</span><span class="n">T</span><span class="p">)</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="48:1-52:6" dir="auto">By default, <code data-sourcepos="48:13-48:26">runStatement</code> uses <code data-sourcepos="48:33-48:40">INLINE</code> disposition with <code data-sourcepos="48:59-48:70">JSON_ARRAY</code> result
+format. This is the recommended option for result data volumes below 25 MiB. To
+fetch larger results with external links, request <code data-sourcepos="50:51-50:66">EXTERNAL_LINKS</code>; the wrapper
+uses CSV for this mode when <code data-sourcepos="51:29-51:36">format</code> is not specified and still returns a MATLAB
+table.</p>
+<blockquote data-sourcepos="54:1-57:13" dir="auto">
+<p data-sourcepos="54:3-57:13">In this context, disposition describes how Databricks returns result data.
+<code data-sourcepos="55:3-55:10">INLINE</code> returns result chunks directly in the Statement Execution response.
+<code data-sourcepos="56:3-56:18">EXTERNAL_LINKS</code> returns presigned cloud storage URLs that MATLAB downloads
+separately.</p>
+</blockquote>
+<p data-sourcepos="59:1-61:20" dir="auto"><code data-sourcepos="59:1-59:8">status</code> is an instance of the class <code data-sourcepos="59:38-59:90">databricks.datastructures.statementexecution.Status</code>
+and can be examined to see the state of the call itself, the underlying SQL query
+and possible errors.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="63:1-73:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementExecution</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">StatementExecution</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">disposition</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Disposition</span><span class="o">.</span><span class="n">EXTERNAL_LINKS</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC4"><span class="nb">format</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Format</span><span class="o">.</span><span class="n">CSV</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC5"><span class="n">statement</span> <span class="o">=</span> <span class="s2">"SELECT * FROM samples.bakehouse.media_customer_reviews LIMIT 10"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC6"/>
+<span class="line" data-lang="matlab" id="LC7"><span class="p">[</span><span class="n">T</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">statementId</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">runStatement</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC8">    <span class="n">statement</span><span class="p">,</span> <span class="n">warehouseId</span><span class="p">,</span> <span class="n">disposition</span><span class="o">=</span><span class="n">disposition</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="nb">format</span><span class="p">,</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC9">    <span class="n">timeout</span><span class="o">=</span><span class="mi">120</span><span class="p">,</span> <span class="n">applySchemaTypes</span><span class="o">=</span><span class="nb">true</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="nb">false</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="75:1-76:4" dir="auto"><code data-sourcepos="75:1-75:14">runStatement</code> intentionally exposes a smaller option set than the full REST
+API.</p>
+<ul data-sourcepos="78:1-86:37" dir="auto">
+<li data-sourcepos="78:1-79:77"><code data-sourcepos="78:3-78:15">disposition</code> and <code data-sourcepos="78:21-78:28">format</code> control the statement result transport and file
+format. If both are omitted, <code data-sourcepos="79:32-79:45">runStatement</code> uses <code data-sourcepos="79:52-79:59">INLINE</code> and <code data-sourcepos="79:65-79:76">JSON_ARRAY</code>.</li>
+<li data-sourcepos="80:1-81:75"><code data-sourcepos="80:3-80:11">timeout</code> controls the total time, in seconds, that <code data-sourcepos="80:55-80:68">runStatement</code> spends
+executing, polling, downloading, and converting the result. Default: Inf.</li>
+<li data-sourcepos="82:1-82:55"><code data-sourcepos="82:3-82:14">parameters</code> supplies named SQL statement parameters.</li>
+<li data-sourcepos="83:1-83:73"><code data-sourcepos="83:3-83:13">queryTags</code> supplies Databricks query tags for statement observability.</li>
+<li data-sourcepos="84:1-85:31"><code data-sourcepos="84:3-84:20">applySchemaTypes</code> controls whether Databricks schema metadata is used for
+MATLAB table type conversion.</li>
+<li data-sourcepos="86:1-86:37"><code data-sourcepos="86:3-86:11">verbose</code> controls progress output.</li>
+</ul>
+<table data-sourcepos="88:1-96:189" dir="auto">
+<thead>
+<tr data-sourcepos="88:1-88:63">
+<th data-sourcepos="88:2-88:22"><code data-sourcepos="88:3-88:15">disposition</code> value</th>
+<th data-sourcepos="88:24-88:39"><code data-sourcepos="88:25-88:32">format</code> value</th>
+<th data-sourcepos="88:41-88:54">How selected</th>
+<th data-sourcepos="88:56-88:62">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="90:1-90:110">
+<td data-sourcepos="90:2-90:11"><code data-sourcepos="90:3-90:10">INLINE</code></td>
+<td data-sourcepos="90:13-90:26"><code data-sourcepos="90:14-90:25">JSON_ARRAY</code></td>
+<td data-sourcepos="90:28-90:69">Default when neither option is specified</td>
+<td data-sourcepos="90:71-90:109">Main default mode for <code data-sourcepos="90:94-90:107">runStatement</code>.</td>
+</tr>
+<tr data-sourcepos="91:1-91:157">
+<td data-sourcepos="91:2-91:19"><code data-sourcepos="91:3-91:18">EXTERNAL_LINKS</code></td>
+<td data-sourcepos="91:21-91:27"><code data-sourcepos="91:22-91:26">CSV</code></td>
+<td data-sourcepos="91:29-91:80">Default <code data-sourcepos="91:38-91:45">format</code> when <code data-sourcepos="91:52-91:79">disposition=EXTERNAL_LINKS</code></td>
+<td data-sourcepos="91:82-91:156">Used when external result links are requested and no format is specified.</td>
+</tr>
+<tr data-sourcepos="92:1-92:143">
+<td data-sourcepos="92:2-92:11"><code data-sourcepos="92:3-92:10">INLINE</code></td>
+<td data-sourcepos="92:13-92:26"><code data-sourcepos="92:14-92:25">JSON_ARRAY</code></td>
+<td data-sourcepos="92:28-92:75">Default <code data-sourcepos="92:37-92:49">disposition</code> when <code data-sourcepos="92:56-92:74">format=JSON_ARRAY</code></td>
+<td data-sourcepos="92:77-92:142"><code data-sourcepos="92:78-92:89">JSON_ARRAY</code> implies inline results when disposition is omitted.</td>
+</tr>
+<tr data-sourcepos="93:1-93:147">
+<td data-sourcepos="93:2-93:19"><code data-sourcepos="93:3-93:18">EXTERNAL_LINKS</code></td>
+<td data-sourcepos="93:21-93:27"><code data-sourcepos="93:22-93:26">CSV</code></td>
+<td data-sourcepos="93:29-93:69">Default <code data-sourcepos="93:38-93:50">disposition</code> when <code data-sourcepos="93:57-93:68">format=CSV</code></td>
+<td data-sourcepos="93:71-93:146">Non-<code data-sourcepos="93:76-93:87">JSON_ARRAY</code> formats imply external links when disposition is omitted.</td>
+</tr>
+<tr data-sourcepos="94:1-94:141">
+<td data-sourcepos="94:2-94:19"><code data-sourcepos="94:3-94:18">EXTERNAL_LINKS</code></td>
+<td data-sourcepos="94:21-94:36"><code data-sourcepos="94:22-94:35">ARROW_STREAM</code></td>
+<td data-sourcepos="94:38-94:87">Default <code data-sourcepos="94:47-94:59">disposition</code> when <code data-sourcepos="94:66-94:86">format=ARROW_STREAM</code></td>
+<td data-sourcepos="94:89-94:140"><code data-sourcepos="94:90-94:103">ARROW_STREAM</code> is an accepted <code data-sourcepos="94:120-94:127">Format</code> enum value.</td>
+</tr>
+<tr data-sourcepos="95:1-95:170">
+<td data-sourcepos="95:2-95:19"><code data-sourcepos="95:3-95:18">EXTERNAL_LINKS</code></td>
+<td data-sourcepos="95:21-95:42"><code data-sourcepos="95:22-95:41">FORMAT_UNSPECIFIED</code></td>
+<td data-sourcepos="95:44-95:99">Default <code data-sourcepos="95:53-95:65">disposition</code> when <code data-sourcepos="95:72-95:98">format=FORMAT_UNSPECIFIED</code></td>
+<td data-sourcepos="95:101-95:169">Accepted by the enum; <code data-sourcepos="95:124-95:137">runStatement</code> treats it as non-<code data-sourcepos="95:156-95:167">JSON_ARRAY</code>.</td>
+</tr>
+<tr data-sourcepos="96:1-96:189">
+<td data-sourcepos="96:2-96:26">Any explicit valid pair</td>
+<td data-sourcepos="96:28-96:52">Any explicit valid pair</td>
+<td data-sourcepos="96:54-96:69">User-specified</td>
+<td data-sourcepos="96:71-96:188">If both are provided, <code data-sourcepos="96:94-96:107">runStatement</code> uses both as supplied. <code data-sourcepos="96:132-96:139">INLINE</code> with any format other than <code data-sourcepos="96:168-96:179">JSON_ARRAY</code> errors.</td>
+</tr>
+</tbody>
+</table>
+<p data-sourcepos="98:1-101:13" dir="auto">Databricks supports <code data-sourcepos="98:21-98:34">ARROW_STREAM</code> and <code data-sourcepos="98:40-98:44">CSV</code> only with <code data-sourcepos="98:56-98:71">EXTERNAL_LINKS</code>
+disposition. <code data-sourcepos="99:14-99:25">JSON_ARRAY</code> is supported with both <code data-sourcepos="99:50-99:57">INLINE</code> and <code data-sourcepos="99:63-99:78">EXTERNAL_LINKS</code>.
+The high-level wrapper errors if <code data-sourcepos="100:34-100:41">INLINE</code> is paired with any format other than
+<code data-sourcepos="101:1-101:12">JSON_ARRAY</code>.</p>
+<p data-sourcepos="103:1-108:71" dir="auto"><code data-sourcepos="103:1-103:9">timeout</code> defaults to <code data-sourcepos="103:23-103:27">Inf</code>. If the timeout is exceeded after Databricks has
+returned a statement ID and the current state is <code data-sourcepos="104:50-104:58">PENDING</code> or <code data-sourcepos="104:63-104:71">RUNNING</code>,
+<code data-sourcepos="105:1-105:14">runStatement</code> attempts to cancel the remote statement and then errors. This is
+different from the Databricks REST API <code data-sourcepos="106:40-106:53">wait_timeout</code> field, which controls only
+how long the initial execute request waits before returning. Use the lower-level
+<code data-sourcepos="108:1-108:9">execute</code> workflow to set <code data-sourcepos="108:27-108:40">wait_timeout</code> or <code data-sourcepos="108:45-108:61">on_wait_timeout</code> directly.</p>
+<p data-sourcepos="110:1-113:73" dir="auto"><code data-sourcepos="110:1-110:18">applySchemaTypes</code> defaults to <code data-sourcepos="110:32-110:37">true</code> and uses the statement schema to convert
+JSON_ARRAY and CSV result data to MATLAB table types. Set <code data-sourcepos="111:59-111:82">applySchemaTypes=false</code>
+to use MATLAB's default CSV type inference for CSV results or to return JSON_ARRAY
+rows as raw strings in a one-variable table without decoding JSON values.</p>
+<p data-sourcepos="115:1-117:20" dir="auto">Use the lower-level methods to control catalog or schema settings, row or byte
+limits, explicit chunk handling, <code data-sourcepos="116:34-116:47">wait_timeout</code> behavior, or access to the full
+<code data-sourcepos="117:1-117:19">StatementResponse</code>.</p>
+<h2 data-sourcepos="119:1-119:30" dir="auto" id="user-content-result-conversion-semantics">Result conversion semantics</h2>
+<p data-sourcepos="121:1-124:78" dir="auto"><code data-sourcepos="121:1-121:14">runStatement</code> returns MATLAB tables for the supported Statement Execution
+result combinations, the specifics of the table can differ by Databricks result
+format. The response manifest is the source of truth for table variable names,
+column order, result row count, and Databricks SQL types, prior to conversion.</p>
+<p data-sourcepos="126:1-130:63" dir="auto">For <code data-sourcepos="126:5-126:16">JSON_ARRAY</code> results with <code data-sourcepos="126:31-126:53">applySchemaTypes=true</code>, MATLAB decodes the JSON
+payload and converts each column using the Databricks schema where supported.
+For <code data-sourcepos="128:5-128:9">CSV</code> results with <code data-sourcepos="128:24-128:46">applySchemaTypes=true</code>, MATLAB builds <code data-sourcepos="128:63-128:73">readtable</code> import
+options from the manifest before reading the downloaded CSV file. In both cases,
+the returned table uses the manifest column names and ordering.</p>
+<p data-sourcepos="132:1-138:24" dir="auto">When <code data-sourcepos="132:6-132:29">applySchemaTypes=false</code>, the conversion is intentionally less intrusive:
+CSV results are read with MATLAB's default text import inference, then renamed
+and annotated from the manifest. <code data-sourcepos="134:34-134:45">JSON_ARRAY</code> results are not decoded into
+MATLAB values. Instead, each top-level JSON result row is returned as a raw JSON
+string in a single table variable named <code data-sourcepos="136:41-136:48">Result</code>. This preserves value text that
+<code data-sourcepos="137:1-137:12">jsondecode</code> could otherwise normalize, such as numeric spelling, escaped string
+content, or JSON <code data-sourcepos="138:18-138:23">null</code>.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="140:1-143:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="p">[</span><span class="n">T</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">statementId</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">runStatement</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC2">    <span class="n">statement</span><span class="p">,</span> <span class="n">warehouseId</span><span class="p">,</span> <span class="n">applySchemaTypes</span><span class="o">=</span><span class="nb">false</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="145:1-145:66" dir="auto">For <code data-sourcepos="145:5-145:16">JSON_ARRAY</code>, <code data-sourcepos="145:19-145:21">T</code> has one row per result row and one variable:</p>
+<div class="gl-relative markdown-code-block js-markdown-code"><pre class="code highlight js-syntax-highlight language-plaintext" data-canonical-lang="text" data-sourcepos="147:1-152:3" v-pre="true"><code><span class="line" data-lang="plaintext" id="LC1">Result</span>
+<span class="line" data-lang="plaintext" id="LC2">--------------------------</span>
+<span class="line" data-lang="plaintext" id="LC3">["001","42"]</span>
+<span class="line" data-lang="plaintext" id="LC4">[null,"7"]</span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="154:1-158:46" dir="auto">For queries that result in 0 rows, the returned MATLAB table has the expected
+variables and zero rows. Databricks CSV output for this case can still contain a
+header row in the downloaded result file, while <code data-sourcepos="156:49-156:60">JSON_ARRAY</code> output is written as
+an empty array, <code data-sourcepos="157:17-157:20">[]</code>. The MATLAB table shape is driven by the manifest rather
+than by the presence of data rows in the file.</p>
+<p data-sourcepos="160:1-163:15" dir="auto">Some Databricks SQL types do not have a lossless MATLAB table type mapping.
+Complex values and values that may lose precision are represented as strings.
+Date and timestamp values are imported as <code data-sourcepos="162:43-162:52">datetime</code>; timestamp values are
+treated as UTC.</p>
+<h2 data-sourcepos="165:1-165:39" dir="auto" id="user-content-low-level-workflow-submit-a-request">Low-level workflow: submit a request</h2>
+<p data-sourcepos="167:1-171:30" dir="auto">Use <code data-sourcepos="167:5-167:13">execute</code> with an <code data-sourcepos="167:23-167:47">ExecuteStatementRequest</code> object when you want to control
+the request payload directly. This method submits the statement and returns the
+initial <code data-sourcepos="169:9-169:27">StatementResponse</code> plus an error response object when Databricks returns
+an error. <code data-sourcepos="170:11-170:24">getStatement</code> and <code data-sourcepos="170:30-170:46">getResultChunkN</code> must then be used to marshall the
+resulting data when available.</p>
+<p data-sourcepos="173:1-174:51" dir="auto">The recommended higher-level <code data-sourcepos="173:30-173:43">runStatement</code> workflow handles polling and chunk
+fetching for supported table outputs automatically.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="176:1-194:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementExecution</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">StatementExecution</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">request</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">ExecuteStatementRequest</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC4"><span class="n">request</span><span class="o">.</span><span class="n">statement</span> <span class="o">=</span> <span class="s2">"SHOW TABLES IN samples.nyctaxi"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC5"><span class="n">request</span><span class="o">.</span><span class="n">warehouseId</span> <span class="o">=</span> <span class="n">warehouseId</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC6"><span class="n">request</span><span class="o">.</span><span class="n">disposition</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Disposition</span><span class="o">.</span><span class="n">INLINE</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC7"><span class="n">request</span><span class="o">.</span><span class="nb">format</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Format</span><span class="o">.</span><span class="n">JSON_ARRAY</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC8"><span class="n">request</span><span class="o">.</span><span class="n">waitTimeout</span> <span class="o">=</span> <span class="s2">"30s"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC9"><span class="n">request</span><span class="o">.</span><span class="n">onWaitTimeout</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">TimeoutAction</span><span class="o">.</span><span class="n">CANCEL</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC10"/>
+<span class="line" data-lang="matlab" id="LC11"><span class="p">[</span><span class="nb">result</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">request</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC12"/>
+<span class="line" data-lang="matlab" id="LC13"><span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC14">    <span class="nb">error</span><span class="p">(</span><span class="s2">"Statement execution failed: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC15"><span class="k">end</span></span>
+<span class="line" data-lang="matlab" id="LC16"/>
+<span class="line" data-lang="matlab" id="LC17"><span class="nb">disp</span><span class="p">(</span><span class="nb">result</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">state</span><span class="p">)</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<h2 data-sourcepos="196:1-196:24" dir="auto" id="user-content-poll-statement-status">Poll statement status</h2>
+<p data-sourcepos="198:1-199:32" dir="auto">When a request returns a statement ID before the statement reaches a terminal
+state, poll with <code data-sourcepos="199:18-199:31">getStatement</code>.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="201:1-212:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementId</span> <span class="o">=</span> <span class="nb">result</span><span class="o">.</span><span class="n">statementId</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="k">while</span> <span class="nb">result</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">PENDING</span> <span class="o">||</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC4">        <span class="nb">result</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">RUNNING</span></span>
+<span class="line" data-lang="matlab" id="LC5">    <span class="nb">pause</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC6">    <span class="p">[</span><span class="nb">result</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">getStatement</span><span class="p">(</span><span class="n">statementId</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC7">    <span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC8">        <span class="nb">error</span><span class="p">(</span><span class="s2">"Failed to poll statement: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC9">    <span class="k">end</span></span>
+<span class="line" data-lang="matlab" id="LC10"><span class="k">end</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="214:1-214:72" dir="auto">Terminal states include <code data-sourcepos="214:25-214:35">SUCCEEDED</code>, <code data-sourcepos="214:38-214:45">FAILED</code>, <code data-sourcepos="214:48-214:57">CANCELED</code>, and <code data-sourcepos="214:64-214:71">CLOSED</code>.</p>
+<h2 data-sourcepos="216:1-216:22" dir="auto" id="user-content-fetch-result-chunks">Fetch result chunks</h2>
+<p data-sourcepos="218:1-220:70" dir="auto">Statement results may be split into chunks. The first chunk is usually included
+in the successful statement response. If the result data indicates there is a
+next chunk, fetch it by zero-based chunk index with <code data-sourcepos="220:53-220:69">getResultChunkN</code>.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="222:1-234:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">resultData</span> <span class="o">=</span> <span class="nb">result</span><span class="o">.</span><span class="nb">result</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="k">while</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">resultData</span><span class="o">.</span><span class="n">nextChunkIndex</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC4">    <span class="p">[</span><span class="n">resultData</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">getResultChunkN</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC5">        <span class="n">statementId</span><span class="p">,</span> <span class="n">resultData</span><span class="o">.</span><span class="n">nextChunkIndex</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC6">    <span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC7">        <span class="nb">error</span><span class="p">(</span><span class="s2">"Failed to fetch result chunk: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC8">    <span class="k">end</span></span>
+<span class="line" data-lang="matlab" id="LC9"/>
+<span class="line" data-lang="matlab" id="LC10">    <span class="c1">% Process resultData here.</span></span>
+<span class="line" data-lang="matlab" id="LC11"><span class="k">end</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="236:1-239:38" dir="auto">For <code data-sourcepos="236:5-236:12">INLINE</code> disposition, JSON array data is returned in result chunks. For
+<code data-sourcepos="237:1-237:16">EXTERNAL_LINKS</code>, result chunks contain presigned external links. Treat external
+links as sensitive: they point to cloud storage outside the Databricks compute
+plane and expire after a limited time.</p>
+<h2 data-sourcepos="241:1-241:21" dir="auto" id="user-content-cancel-a-statement">Cancel a statement</h2>
+<p data-sourcepos="243:1-246:25" dir="auto">Use <code data-sourcepos="243:5-243:21">cancelExecution</code> to request cancellation of a running statement. Cancellation
+is asynchronous, so poll with <code data-sourcepos="244:31-244:44">getStatement</code> after the call to confirm the final
+state. The <code data-sourcepos="245:12-245:25">runStatement</code> method will attempt to cancel a statement automatically
+in the case of a timeout.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="248:1-258:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="p">[</span><span class="n">accepted</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">cancelExecution</span><span class="p">(</span><span class="n">statementId</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC4">    <span class="nb">error</span><span class="p">(</span><span class="s2">"Cancellation request failed: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC5"><span class="k">end</span></span>
+<span class="line" data-lang="matlab" id="LC6"/>
+<span class="line" data-lang="matlab" id="LC7"><span class="k">if</span> <span class="n">accepted</span></span>
+<span class="line" data-lang="matlab" id="LC8">    <span class="p">[</span><span class="nb">result</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">getStatement</span><span class="p">(</span><span class="n">statementId</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC9"><span class="k">end</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<h2 data-sourcepos="260:1-260:38" dir="auto" id="user-content-result-formats-and-table-conversion">Result formats and table conversion</h2>
+<p data-sourcepos="262:1-262:73" dir="auto">MATLAB table conversion by the high level API is currently supported for:</p>
+<ul data-sourcepos="264:1-266:49" dir="auto">
+<li data-sourcepos="264:1-265:28"><code data-sourcepos="264:3-264:10">INLINE</code> disposition with <code data-sourcepos="264:29-264:40">JSON_ARRAY</code> format. This is recommended for result
+data volumes below 25 MiB.</li>
+<li data-sourcepos="266:1-266:49"><code data-sourcepos="266:3-266:18">EXTERNAL_LINKS</code> disposition with <code data-sourcepos="266:37-266:41">CSV</code> format.</li>
+</ul>
+<p data-sourcepos="268:1-269:37" dir="auto"><code data-sourcepos="268:1-268:14">runStatement</code> chooses these supported combinations automatically when
+<code data-sourcepos="269:1-269:13">disposition</code> or <code data-sourcepos="269:18-269:25">format</code> is omitted.</p>
+<p data-sourcepos="271:1-274:71" dir="auto">Schema-driven type conversion is enabled by default and can be disabled with
+<code data-sourcepos="272:1-272:24">applySchemaTypes=false</code>. When disabled, CSV results use MATLAB's default CSV
+type inference and JSON_ARRAY rows are returned as raw strings in a one-variable
+table without decoding JSON values. This can be useful for diagnostics.</p>
+<p data-sourcepos="276:1-277:63" dir="auto">The low-level API support other formats supported by Databricks,
+it does not automatically convert the result to a MATLAB table.</p>
+<h2 data-sourcepos="279:1-279:27" dir="auto" id="user-content-parameterized-statements">Parameterized statements</h2>
+<p data-sourcepos="281:1-285:5" dir="auto">Databricks Statement Execution supports named parameter markers in SQL text.
+Use <code data-sourcepos="282:5-282:11">:name</code> markers in the statement and provide a <code data-sourcepos="282:52-282:63">parameters</code> array in the
+request payload. Parameter values are represented as strings. The optional
+<code data-sourcepos="284:1-284:6">type</code> field asks Databricks to cast and validate the string value as that SQL
+type.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="287:1-296:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementExecution</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">StatementExecution</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">parameter</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC4">    <span class="n">name</span><span class="o">=</span><span class="s2">"my_id"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"2"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"BIGINT"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC5"/>
+<span class="line" data-lang="matlab" id="LC6"><span class="p">[</span><span class="n">T</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">statementId</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">runStatement</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC7">    <span class="s2">"SELECT id FROM range(10) WHERE id = :my_id"</span><span class="p">,</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC8">    <span class="n">warehouseId</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameter</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="298:1-298:74" dir="auto">The same parameters can be passed with the lower-level <code data-sourcepos="298:56-298:64">execute</code> workflow:</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="300:1-313:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">request</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">ExecuteStatementRequest</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"><span class="n">request</span><span class="o">.</span><span class="n">statement</span> <span class="o">=</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC3">    <span class="s2">"SELECT id FROM range(10) WHERE id = :my_id"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC4"><span class="n">request</span><span class="o">.</span><span class="n">warehouseId</span> <span class="o">=</span> <span class="n">warehouseId</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC5"><span class="n">request</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC6">    <span class="n">name</span><span class="o">=</span><span class="s2">"my_id"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"2"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"BIGINT"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC7"/>
+<span class="line" data-lang="matlab" id="LC8"><span class="p">[</span><span class="nb">result</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">request</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC9"/>
+<span class="line" data-lang="matlab" id="LC10"><span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC11">    <span class="nb">error</span><span class="p">(</span><span class="s2">"Statement execution failed: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC12"><span class="k">end</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="315:1-315:49" dir="auto">To pass a SQL <code data-sourcepos="315:15-315:20">NULL</code>, omit the parameter <code data-sourcepos="315:42-315:48">value</code>:</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="317:1-320:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">request</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC2">    <span class="n">name</span><span class="o">=</span><span class="s2">"missing_value"</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="322:1-323:42" dir="auto">Databricks Statement Execution supports named parameter markers only. Positional
+<code data-sourcepos="323:1-323:3">?</code> markers are not supported by this API.</p>
+<h2 data-sourcepos="325:1-325:13" dir="auto" id="user-content-query-tags">Query tags</h2>
+<p data-sourcepos="327:1-329:45" dir="auto">Query tags annotate a SQL statement request. They can help identify statements
+later in Databricks query history or in workspace observability workflows. A tag
+has a required <code data-sourcepos="329:16-329:20">key</code> and an optional <code data-sourcepos="329:38-329:44">value</code>.</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="331:1-341:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">statementExecution</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">StatementExecution</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"/>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">queryTags</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">QueryTag</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC4">    <span class="n">key</span><span class="o">=</span><span class="s2">"client"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"matlab"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC5"><span class="n">queryTags</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">QueryTag</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC6">    <span class="n">key</span><span class="o">=</span><span class="s2">"workflow"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"statement_execution"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC7"/>
+<span class="line" data-lang="matlab" id="LC8"><span class="p">[</span><span class="n">T</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">statementId</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">runStatement</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC9">    <span class="s2">"SELECT 1 AS tagged_value"</span><span class="p">,</span> <span class="n">warehouseId</span><span class="p">,</span> <span class="n">queryTags</span><span class="o">=</span><span class="n">queryTags</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="343:1-343:74" dir="auto">The same query tags can be passed with the lower-level <code data-sourcepos="343:56-343:64">execute</code> workflow:</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="345:1-359:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">request</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">ExecuteStatementRequest</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC2"><span class="n">request</span><span class="o">.</span><span class="n">statement</span> <span class="o">=</span> <span class="s2">"SELECT 1 AS tagged_value"</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC3"><span class="n">request</span><span class="o">.</span><span class="n">warehouseId</span> <span class="o">=</span> <span class="n">warehouseId</span><span class="p">;</span></span>
+<span class="line" data-lang="matlab" id="LC4"><span class="n">request</span><span class="o">.</span><span class="n">queryTags</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">QueryTag</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC5">    <span class="n">key</span><span class="o">=</span><span class="s2">"client"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"matlab"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC6"><span class="n">request</span><span class="o">.</span><span class="n">queryTags</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">QueryTag</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC7">    <span class="n">key</span><span class="o">=</span><span class="s2">"workflow"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"statement_execution"</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC8"/>
+<span class="line" data-lang="matlab" id="LC9"><span class="p">[</span><span class="nb">result</span><span class="p">,</span> <span class="n">errorResponse</span><span class="p">]</span> <span class="o">=</span> <span class="n">statementExecution</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">request</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC10"/>
+<span class="line" data-lang="matlab" id="LC11"><span class="k">if</span> <span class="o">~</span><span class="nb">isempty</span><span class="p">(</span><span class="n">errorResponse</span><span class="p">)</span></span>
+<span class="line" data-lang="matlab" id="LC12">    <span class="nb">error</span><span class="p">(</span><span class="s2">"Statement execution failed: %s"</span><span class="p">,</span> <span class="n">errorResponse</span><span class="o">.</span><span class="n">message</span><span class="p">);</span></span>
+<span class="line" data-lang="matlab" id="LC13"><span class="k">end</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="361:1-361:52" dir="auto">To send a tag with a key and no value, omit <code data-sourcepos="361:45-361:51">value</code>:</p>
+<div class="gl-relative markdown-code-block js-markdown-code highlight highlight-source-matlab"><pre class="code highlight js-syntax-highlight language-matlab" data-canonical-lang="matlab" data-sourcepos="363:1-366:3" v-pre="true"><code><span class="line" data-lang="matlab" id="LC1"><span class="n">request</span><span class="o">.</span><span class="n">queryTags</span> <span class="o">=</span> <span class="n">databricks</span><span class="o">.</span><span class="n">datastructures</span><span class="o">.</span><span class="n">statementexecution</span><span class="o">.</span><span class="n">QueryTag</span><span class="p">(</span> <span class="k">...</span></span>
+<span class="line" data-lang="matlab" id="LC2">    <span class="n">key</span><span class="o">=</span><span class="s2">"ad_hoc_analysis"</span><span class="p">);</span></span></code></pre><copy-code/><insert-code-snippet/></div>
+<p data-sourcepos="368:1-370:27" dir="auto">Databricks records at most one value per query tag key, and the order of query
+tags is not significant. If more than 20 query tags are supplied, Databricks
+coerces the sequence to 20.</p>
+<h2 data-sourcepos="372:1-372:22" dir="auto" id="user-content-methods-of-interest">Methods of interest</h2>
+<p data-sourcepos="374:1-374:71" dir="auto">Statement execution methods on <code data-sourcepos="374:32-374:62">databricks.StatementExecution</code> include:</p>
+<table data-sourcepos="376:1-382:68" dir="auto">
+<thead>
+<tr data-sourcepos="376:1-376:20">
+<th data-sourcepos="376:2-376:9">Method</th>
+<th data-sourcepos="376:11-376:19">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="378:1-378:140">
+<td data-sourcepos="378:2-378:17"><code data-sourcepos="378:3-378:16">runStatement</code></td>
+<td data-sourcepos="378:19-378:139">Execute a SQL statement, wait for completion, fetch results, and return a MATLAB table, final status, and statement ID.</td>
+</tr>
+<tr data-sourcepos="379:1-379:90">
+<td data-sourcepos="379:2-379:12"><code data-sourcepos="379:3-379:11">execute</code></td>
+<td data-sourcepos="379:14-379:89">Submit an <code data-sourcepos="379:25-379:49">ExecuteStatementRequest</code> and return the raw statement response.</td>
+</tr>
+<tr data-sourcepos="380:1-380:162">
+<td data-sourcepos="380:2-380:17"><code data-sourcepos="380:3-380:16">getStatement</code></td>
+<td data-sourcepos="380:19-380:161">Get statement status, manifest, and the first result chunk when available. Generally used by lower-level workflows rather than end-user code.</td>
+</tr>
+<tr data-sourcepos="381:1-381:138">
+<td data-sourcepos="381:2-381:20"><code data-sourcepos="381:3-381:19">getResultChunkN</code></td>
+<td data-sourcepos="381:22-381:137">Fetch a result chunk by zero-based chunk index. Generally used by lower-level workflows rather than end-user code.</td>
+</tr>
+<tr data-sourcepos="382:1-382:68">
+<td data-sourcepos="382:2-382:20"><code data-sourcepos="382:3-382:19">cancelExecution</code></td>
+<td data-sourcepos="382:22-382:67">Request cancellation of a running statement.</td>
+</tr>
+</tbody>
+</table>
+<p data-sourcepos="384:1-388:16" dir="auto">Internal implementation helpers such as
+<code data-sourcepos="385:1-385:57">databricks.internal.statementexecution.runStatementImpl</code> and
+<code data-sourcepos="386:1-386:55">databricks.internal.statementexecution.response2Table</code> live under the
+<code data-sourcepos="387:1-387:40">databricks.internal.statementexecution</code> package and are not the primary
+user-facing API.</p>
+<h2 data-sourcepos="390:1-390:13" dir="auto" id="user-content-references">References</h2>
+<p data-sourcepos="392:1-392:25" dir="auto">Databricks documentation:</p>
+<ul data-sourcepos="394:1-396:106" dir="auto">
+<li data-sourcepos="394:1-394:119"><a data-sourcepos="394:3-394:119" href="https://docs.databricks.com/api/statement-execution/v1/statement-execution" rel="nofollow noreferrer noopener" target="_blank">Databricks Statement Execution REST API</a></li>
+<li data-sourcepos="395:1-395:120"><a data-sourcepos="395:3-395:120" href="https://docs.databricks.com/api/workspace/statementexecution" rel="nofollow noreferrer noopener" target="_blank">Databricks workspace Statement Execution API reference</a></li>
+<li data-sourcepos="396:1-396:106"><a data-sourcepos="396:3-396:106" href="https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial" rel="nofollow noreferrer noopener" target="_blank">Databricks SQL execution tutorial</a></li>
+</ul>
+<p data-sourcepos="398:1-398:30" dir="auto">Related package documentation:</p>
+<ul data-sourcepos="400:1-402:65" dir="auto">
+<li data-sourcepos="400:1-400:51"><a data-sourcepos="400:3-400:51" href="JDBCWorkflow.html">JDBC Connection based workflow</a></li>
+<li data-sourcepos="401:1-401:66"><a data-sourcepos="401:3-401:66" href="InstallingJDBCDriver.html">Installing the Databricks JDBC driver</a></li>
+<li data-sourcepos="402:1-402:65"><a data-sourcepos="402:3-402:65" href="StandaloneJDBCDatabaseInterface.html">Standalone JDBC interface</a></li>
+</ul></div></main><script src="resources/copycode.js">//</script></body></html>
